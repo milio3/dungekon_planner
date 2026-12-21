@@ -32,7 +32,7 @@ export function tiene(tabla: Record<string, any> | undefined | null, clave: unkn
   return tabla != null && typeof clave === "string" && Object.hasOwn(tabla, clave);
 }
 
-/** `dict.get(clave, defecto)` de Python. */
-export function obtener<T = any>(tabla: Record<string, any> | undefined | null, clave: string, defecto: T): T {
-  return tabla != null && Object.hasOwn(tabla, clave) ? tabla[clave] : defecto;
+/** `dict.get(clave, defecto)` de Python. Los datos del juego no tienen tipos: devuelve `any` salvo que se indique. */
+export function obtener<T = any>(tabla: Record<string, any> | undefined | null, clave: string, defecto: unknown): T {
+  return (tabla != null && Object.hasOwn(tabla, clave) ? tabla[clave] : defecto) as T;
 }

@@ -553,9 +553,10 @@ export class Motor {
     o.max_hp = Math.max(1, md(clase.hp + clase.hp_lvl * (p.nivel - 1) + t("hp"), 10000 + Math.max(-9000, t("hp_bp")), 10000));
     if (t("hp_more_bp")) o.max_hp = Math.max(1, md(o.max_hp, 10000 + t("hp_more_bp"), 10000));
     o.max_hp += conv("max_hp");
-    o.atk = obtener(tot, "wdmg", 1) + t("dmg_flat");
+    const atk: number = obtener(tot, "wdmg", 1) + t("dmg_flat");
+    o.atk = atk;
     const danoClase = this.equilibrio("cdmg", p.nivel, "cdmg_end", p.clase);
-    o.hit = Math.max(1, md(md(o.atk, 100 + primario, 100), danoClase, 100));
+    o.hit = Math.max(1, md(md(atk, 100 + primario, 100), danoClase, 100));
     o.dmg_bp = t("dmg_bp");
     const mostrado = md(o.hit, 10000 + o.dmg_bp, 10000);
     const dispersion = this.cap("HIT_SPREAD_PM");
