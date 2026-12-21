@@ -116,3 +116,8 @@ body:has(.pl) .cabecera{height:46px}
 .pl-ficha .pl-cab:first-child{margin-top:0}
 .pl-dps{padding-bottom:4px}
 .pl-stats div,.pl-ehp-tabla th,.pl-ehp-tabla td{line-height:1.22}
+
+/* Pie siempre en el fondo de la página: el contenido central crece y lo empuja abajo aunque sea corto */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body>main{flex:1 0 auto;width:100%;box-sizing:border-box}
+body>.pie{flex:none}
