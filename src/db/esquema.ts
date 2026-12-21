@@ -37,6 +37,8 @@ export const catalogoEditor = pgTable("catalogo_editor", {
 export const builds = pgTable("builds", {
   id: uuid("id").primaryKey().defaultRandom(),
   nombre: text("nombre").notNull(),
+  // Firma libre de quien la crea: no hay cuentas.
+  autor: text("autor").notNull().default(""),
   clase: text("clase").notNull(),
   nivel: integer("nivel").notNull().default(1),
   datos: json("datos").$type<Record<string, unknown>>().notNull(),
@@ -45,4 +47,4 @@ export const builds = pgTable("builds", {
   token_hash: text("token_hash").notNull(),
   creada: timestamp("creada", { withTimezone: true }).notNull().defaultNow(),
   actualizada: timestamp("actualizada", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index("ix_builds_actualizada").on(t.actualizada)]);
+}, (t) => [index("ix_builds_actualizada").on(t.actualizada), index("ix_builds_clase").on(t.clase, t.actualizada)]);

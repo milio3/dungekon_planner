@@ -31,14 +31,14 @@ local PGlite admite un solo proceso: para importar en local, para antes `bun run
 | `parches` | Cada versión del juego importada, la activa y su resumen de altas, bajas y cambios |
 | `catalogo_fuentes` | Datos del motor: una fila por entrada de cada tabla del juego (KON, únicos, Sigilos, gemas, talentos, ascendencias, talismanes, mascotas, habilidades, apoyos, elixires, Cénit, Cubo, constantes…) |
 | `catalogo_editor` | Catálogo del editor por clase, idioma y sección (nombres, descripciones, iconos y textos) |
-| `builds` | Builds guardadas: nombre, clase, nivel, datos y hash del token de edición |
+| `builds` | Builds guardadas: nombre, autor, clase, nivel, datos y hash del token de edición |
 
 Los datos del juego se guardan como `json` y no `jsonb`, porque `jsonb` reordena las claves y el motor depende del
 orden del juego. Se conservan los 3 últimos parches.
 
 Las builds son públicas por su enlace (`/b/<id>`). Al crearlas, el servidor devuelve un token que solo se guarda en
 el navegador (`localStorage`); en la base queda su SHA-256. El enlace `/b/<id>#token=…` permite editarla desde otro
-navegador. Sin token, la build se puede tocar para probar, pero no se guarda: se ofrece duplicarla.
+navegador. Sin token, la build se puede tocar para probar, pero no se guarda. Cada build lleva una firma de autor opcional (`autor`).
 
 ## Actualizar tras cada parche
 

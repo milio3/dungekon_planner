@@ -2,6 +2,11 @@
 // Un enlace de edición (`/b/<id>#token=…`) añade su token aquí y se limpia de la barra de direcciones.
 
 const CLAVE = "dk_builds";
+const CLAVE_AUTOR = "dk_autor";
+
+/** La firma que usó este navegador la última vez, para no tener que escribirla de nuevo. */
+export const autorRecordado = (): string => localStorage.getItem(CLAVE_AUTOR) ?? "";
+export const recordarAutor = (autor: string): void => localStorage.setItem(CLAVE_AUTOR, autor);
 
 export interface BuildPropia {
   id: string;
@@ -50,8 +55,8 @@ export function misBuilds(): BuildPropia[] {
 }
 
 /** Crea la build en el servidor, se queda con su token y devuelve la URL donde abrirla. */
-export async function crearBuild(nombre: string, datos: Record<string, unknown>): Promise<string> {
-  const r = await fetch("/api/builds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre, datos }) });
+export async function crearBuild(nombre: string, autor: string, datos: Record<string, unknown>): Promise<string> {
+  const r = await fetch("/api/builds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nombre, autor, datos }) });
   if (!r.ok) throw new Error(`No se pudo crear la build (${r.status}).`);
   const { id, token } = await r.json();
   guardarToken(id, token, nombre, String(datos.clase ?? ""));

@@ -1,7 +1,7 @@
 // Planificador: toda la build a la vista. Las opciones se ordenan por lo que suben el DPS real
 // (los objetos se editan en el sitio de los talentos); cada cambio recalcula la ficha en el navegador con
 // el motor del parche activo y, si tienes el enlace de edición, se guarda solo.
-import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
+import { autorRecordado, borrarToken, crearBuild, guardarToken, recordarAutor, tokenDe } from "./sesion";
 
 (() => {
   const raiz = document.getElementById("pl");
@@ -72,7 +72,7 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
   }
   const horaAhora = () => new Date().toLocaleTimeString(_loc(), { hour: "2-digit", minute: "2-digit" });
   async function guardar(cambios = { datos: p }) {
-    if (!token) { estado(_tr("Solo lectura: tus cambios no se guardan. Duplica la build para tener tu copia.", "Read only: your changes are not saved. Duplicate the build to keep your own copy.")); return; }
+    if (!token) { estado(_tr("Solo lectura: tus cambios no se guardan.", "Read only: your changes are not saved.")); return; }
     const r = await fetch(`/api/builds/${idBuild}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(cambios) });
     estado(r.ok ? `${_tr("Guardado a las", "Saved at")} ${horaAhora()}` : r.status === 403 ? _tr("Este enlace no permite editar la build.", "This link cannot edit the build.") : _tr("No se pudo guardar.", "Could not save."));
   }
@@ -802,7 +802,7 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
         <div class="pl-hab-texto" data-tip="habilidad:${i}"><small>${NOMBRE_TIPO[tipo]}</small><b>${esc(h?.nombre || _tr("Vacía", "Empty"))}</b>
           ${malArma ? `<small class="pl-hab-aviso">${_tr(`Solo con ${esc(nombresArmas(h))}: no se puede usar con ${esc((O().armas[arma] || arma).toLowerCase())}`, `Only with ${esc(nombresArmas(h))}: cannot be used with ${esc((O().armas[arma] || arma).toLowerCase())}`)}</small>` : ""}
           ${uso ? `<small title="${_tr(`Daño por uso: ${num(uso.dano)} · ${uso.usos} usos en 100 s`, `Damage per use: ${num(uso.dano)} · ${uso.usos} uses in 100 s`)}">${numCorto(uso.dano)} × ${uso.usos} ${_tr("usos", "uses")}</small>` : ""}</div>
-        <label class="pl-hab-nivel">${_tr("Nivel", "Level")} <input class="numero" type="number" min="1" max="20" data-nivel="${i}" value="${c.nivel || 1}" aria-label="${_tr("Nivel de la piedra de", "Stone level of")} ${esc(h?.nombre || NOMBRE_TIPO[tipo])}"></label>
+        <label class="pl-hab-nivel" title="${_tr("Nivel de la piedra", "Stone level")}"><input class="numero" type="number" min="1" max="20" data-nivel="${i}" value="${c.nivel || 1}" aria-label="${_tr("Nivel de la piedra de", "Stone level of")} ${esc(h?.nombre || NOMBRE_TIPO[tipo])}"></label>
         ${h?.apoyos?.length ? `<button type="button" class="pl-apoyo${a ? " puesta" : ""}" data-apoyo="${i}" data-tip="apoyo:${i}" aria-label="${_tr("Piedra de apoyo", "Support stone")}: ${esc(a ? a.nombre : _tr("ninguna", "none"))}. ${_tr("Cambiar", "Change")}">${a ? img(a.icono) : "+"}</button>` : ""}
       </article>`;
     }).join("");
@@ -1499,7 +1499,8 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
         t.suelo ? _tr("Por debajo del 15 % entra el suelo de daño del juego: apilar más defensa rinde poco.", "Below 15% the game's damage floor kicks in: stacking more defense pays off little.") : ""].filter(Boolean).join("\n");
       return `<tr title="${esc(ayuda)}"><th scope="row">${esc(NOMBRE_DANO[t.tipo] || t.tipo)}</th><td>${pct(10000 - t.recibido_bp)}${t.suelo ? '<sup aria-hidden="true">†</sup>' : ""}</td><td>${numCorto(t.ehp)}</td><td>${numCorto(t.ehp_grandes)}</td></tr>`;
     }).join("")}</tbody>`;
-    $("pl-ehp-nota").textContent = `${_tr("Esquiva", "Dodge")} ${pct(e.esquiva_bp)}. ${e.tipos.some((t) => t.suelo) ? _tr("† Llega al suelo de daño del juego (nunca se recibe menos del 7 %).", "† Reaches the game's damage floor (you never take less than 7%).") : ""} ${_tr("Sin escudos, barreras, curación ni pociones.", "Without shields, barriers, healing or potions.")}`;
+    $("pl-ehp-nota").textContent = `${_tr("Esquiva", "Dodge")} ${pct(e.esquiva_bp)}${e.tipos.some((t) => t.suelo) ? ` · † ${_tr("suelo de daño", "damage floor")}` : ""}`;
+    $("pl-ehp-nota").title = `${e.tipos.some((t) => t.suelo) ? _tr("† Llega al suelo de daño del juego (nunca se recibe menos del 7 %). ", "† Reaches the game's damage floor (you never take less than 7%). ") : ""}${_tr("Sin escudos, barreras, curación ni pociones.", "Without shields, barriers, healing or potions.")}`;
   }
   const pct = (bp) => `${num(bp / 100, bp % 100 ? 1 : 0)} %`;
   function pintarFicha() {
@@ -1511,15 +1512,13 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
     $("pl-dps-ficha").title = difFicha && Math.abs(ultimo.dps_ficha) >= 1e6 ? `${_tr("Ficha del juego exacta:", "Exact in-game sheet:")} ${num(ultimo.dps_ficha)}` : "";
     const est = ultimo.dps_estimado, subida = ultimo.dps_real ? (100 * (est - ultimo.dps_real)) / ultimo.dps_real : 0;
     $("pl-estimado").innerHTML = Math.abs(subida) >= 0.05
-      ? `${_tr("Con los efectos estimados:", "With estimated effects:")} <b>≈ ${numCorto(est)}</b> (${subida > 0 ? "+" : ""}${num(subida, 1)} %)${ultimo.supuestos.length ? `<sup title="${supuesto()}">*</sup>` : ""}` : _tr("No hay efectos que estimar.");
-    $("pl-supuesto").textContent = ultimo.supuestos.length ? `* ${supuesto()}.` : "";
-    $("pl-supuesto").title = $("pl-supuesto").textContent;
+      ? `${_tr("Con los efectos estimados:", "With estimated effects:")} <b>≈ ${numCorto(est)}</b> (${subida > 0 ? "+" : ""}${num(subida, 1)} %)` : _tr("No hay efectos que estimar.");
     const detalleEst = Object.entries(ultimo.estimado_por_fuente).map(([f, v]) => `${nombreFuente(f)}: ${v > 0 ? "+" : ""}${num(v, 1)} %`);
     if (Math.abs(subida) >= 0.05 && Math.abs(est) >= 1e6) detalleEst.unshift(`${_tr("DPS estimado exacto:", "Exact estimated DPS:")} ${num(est)}`);
+    // Los supuestos y lo que queda sin calcular solo se ven al pasar el ratón: la ficha cabe en pantalla.
+    if (ultimo.supuestos.length) detalleEst.push("", `${supuesto()}.`);
+    if (ultimo.sin_calcular.length) detalleEst.push("", `${_tr("Sin calcular (dependen de probabilidades, muertes o golpes):", "Not calculated (depend on procs, kills or hits):")} ${ultimo.sin_calcular.map(nombreFuente).join(", ")}.`);
     $("pl-estimado").title = detalleEst.join("\n");
-    $("pl-sin-calcular").textContent = ultimo.sin_calcular.length
-      ? `${_tr("Sin calcular (dependen de probabilidades, muertes o golpes):", "Not calculated (depend on procs, kills or hits):")} ${ultimo.sin_calcular.map(nombreFuente).join(", ")}.` : "";
-    $("pl-sin-calcular").title = $("pl-sin-calcular").textContent;
     const filas = [
       [_tr("Daño"), `${num(f.dmg_min)}–${num(f.dmg_max)}`, ["wdmg", "dmg_flat", "dmg_bp"]], [ATRIBUTO[O().principal] || _tr("Atributo"), num(f.primary), [O().principal, "primary_bp"]],
       [_tr("Crítico"), `${pct(f.crit_bp)} · ${pct(f.critdmg_bp)}`, ["crit_bp", "critdmg_bp"]], [_tr("Ataques por segundo"), num(f.aspd / 10000, 2), ["wspd", "aspd_bp"]],
@@ -1576,12 +1575,11 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
     });
   }
 
-  // ---------- builds: nueva, duplicar, código y enlaces ----------
-  const codificar = (d) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(d))));
-  const decodificar = (c) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.trim()), (x) => x.charCodeAt(0))));
-  async function crear(nombre, datos) {
+  // ---------- builds: nueva, enlace de edición y borrado ----------
+  async function crear(nombre, autor, datos) {
+    recordarAutor(autor.trim());
     try {
-      location.href = await crearBuild(nombre, datos);
+      location.href = await crearBuild(nombre, autor, datos);
     } catch {
       estado(_tr("No se pudo crear la build.", "Could not create the build."));
     }
@@ -1595,13 +1593,14 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
     abrirDialogo(_tr("Nueva build"), (caja) => {
       caja.innerHTML = `<div class="pl-nueva">
           <label>${_tr("Nombre", "Name")} <input type="text" maxlength="80" data-nombre value="${esc(_tr("Build nueva", "New build"))}"></label>
+          <label>${_tr("Autor (opcional)", "Author (optional)")} <input type="text" maxlength="40" data-autor value="${esc(autorRecordado())}"></label>
           <label>${_tr("Clase")} <select data-clase>${Object.entries(clasesNombre).map(([k, v]) => `<option value="${esc(k)}"${k === p.clase ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
         </div>
         <div class="pl-pie"><button type="button" data-crear>${_tr("Crear build")}</button></div>`;
       caja.onclick = (ev) => {
         if (ev.target.dataset.crear === undefined) return;
         const clase = caja.querySelector("[data-clase]").value;
-        crear(caja.querySelector("[data-nombre]").value, { nivel: 1, clase, equipo: {}, talentos: {}, habilidades: [0, 1, 2, 3].map(() => ({ id: "", nivel: 1 })) });
+        crear(caja.querySelector("[data-nombre]").value, caja.querySelector("[data-autor]").value, { nivel: 1, clase, equipo: {}, talentos: {}, habilidades: [0, 1, 2, 3].map(() => ({ id: "", nivel: 1 })) });
       };
     });
   }
@@ -1663,31 +1662,15 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
     }, null, true);
   }
 
-  raiz.querySelector(".pl-acciones").addEventListener("click", async (e) => {
+  raiz.querySelector(".pl-acciones").addEventListener("click", (e) => {
     const accion = e.target.closest("[data-accion]")?.dataset.accion;
     const nombre = nombreBuild();
     if (accion === "nueva") abrirNuevaBuild();
-    else if (accion === "duplicar") crear(`${nombre} (${_tr("copia", "copy")})`, p);
     else if (accion === "imagen") abrirExportarImagen(nombre);
-    else if (accion === "compartir") copiarTexto(`${location.origin}/b/${idBuild}`, _tr("Enlace copiado: quien lo abra verá la build sin poder cambiarla.", "Link copied: whoever opens it sees the build but cannot change it."));
     else if (accion === "editar") copiarTexto(`${location.origin}/b/${idBuild}#token=${token}`, _tr("Enlace de edición copiado: guárdalo, es la única forma de editar la build desde otro navegador.", "Edit link copied: keep it, it is the only way to edit the build from another browser."));
-    else if (accion === "copiar") {
-      const codigo = codificar(p);
-      try { await navigator.clipboard.writeText(codigo); estado(_tr("Código copiado: pégalo en «Cargar código» para recuperar esta build.", "Code copied: paste it into «Load code» to restore this build.")); }
-      catch { abrirDialogo(_tr("Código de la build", "Build code"), (caja) => { caja.innerHTML = `<label class="pl-campo-largo">${_tr("Cópialo", "Copy it")} <textarea rows="6" readonly>${esc(codigo)}</textarea></label>`; caja.querySelector("textarea").select(); }); }
-    } else if (accion === "pegar") {
-      abrirDialogo(_tr("Cargar código", "Load code"), (caja) => {
-        caja.innerHTML = `<label class="pl-campo-largo">${_tr("Pega el código de una build", "Paste a build code")} <textarea rows="6"></textarea></label>
-          <p class="pl-nota">${_tr("Se cargará en una build nueva: la actual no cambia.", "It will load into a new build: the current one does not change.")}</p><div class="pl-pie"><button type="button" data-cargar>${_tr("Cargar en una build nueva", "Load into a new build")}</button></div><p class="pl-nota" role="alert" data-error></p>`;
-        caja.onclick = (ev) => {
-          if (ev.target.dataset.cargar === undefined) return;
-          try { crear(_tr("Build cargada", "Loaded build"), decodificar(caja.querySelector("textarea").value)); }
-          catch { caja.querySelector("[data-error]").textContent = _tr("Ese código no es de una build: cópialo entero, sin espacios de más.", "That is not a build code: copy all of it, without extra spaces."); }
-        };
-      });
-    } else if (accion === "borrar") {
+    else if (accion === "borrar") {
       abrirDialogo(_tr("Borrar build", "Delete build"), (caja) => {
-        caja.innerHTML = `<p>${_tr(`¿Borrar «${esc(nombre)}»? No se puede deshacer; si quieres conservarla, copia antes su código.`, `Delete «${esc(nombre)}»? This cannot be undone; copy its code first if you want to keep it.`)}</p>
+        caja.innerHTML = `<p>${_tr(`¿Borrar «${esc(nombre)}»? No se puede deshacer.`, `Delete «${esc(nombre)}»? This cannot be undone.`)}</p>
           <div class="pl-pie"><button type="button" class="secundario" data-cancelar>${_tr("Cancelar")}</button><button type="button" class="peligro" data-borrar>${_tr("Borrar build", "Delete build")}</button></div>`;
         caja.onclick = async (ev) => {
           if (ev.target.dataset.cancelar !== undefined) dialogo.close();
@@ -1701,16 +1684,23 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
   });
   raiz.querySelector("[data-accion=calibrar]").addEventListener("click", abrirCalibrar);
   $("pl-nombre").addEventListener("change", () => { $("pl-nombre").value = nombreBuild(); document.title = `${nombreBuild()} · Dungekon`; guardar({ nombre: nombreBuild() }); });
+  $("pl-autor").addEventListener("change", () => {
+    const autor = $("pl-autor").value.replace(/\s+/g, " ").trim().slice(0, 40);
+    $("pl-autor").value = autor;
+    recordarAutor(autor);
+    guardar({ autor });
+  });
   $("pl-enemigo")?.addEventListener("change", (e) => {
     const v = parseInt(e.target.value, 10);
     if (Number.isInteger(v) && v >= 1) p.nivel_enemigo = Math.min(100000, v); else delete p.nivel_enemigo;
     cambiar();
   });
   raiz.addEventListener("click", (e) => { const b = e.target.closest("[data-ranura]"); if (b) abrirObjeto(b.dataset.ranura); });
-  // Sin enlace de edición la build se puede tocar, pero no se guarda: se ofrece duplicarla.
+  // Sin enlace de edición la build se puede tocar, pero no se guarda.
   raiz.classList.toggle("solo-lectura", !token);
   raiz.querySelectorAll("[data-requiere-token]").forEach((b) => { b.hidden = !token; });
   raiz.querySelectorAll("[data-sin-token]").forEach((b) => { b.hidden = Boolean(token); });
+  $("pl-nombre").readOnly = $("pl-autor").readOnly = !token;
   if (token) guardarToken(idBuild, token, nombreBuild(), p.clase);
 
   // ---------- arranque ----------
@@ -1719,7 +1709,7 @@ import { borrarToken, crearBuild, guardarToken, tokenDe } from "./sesion";
     cat = c;
     prepararCasillas();
     pintarRanuras(); pintarMascota(); pintarTalismanes(); pintarHabilidades(); pintarAuras(); pintarConsumibles(); pintarTalentos();
-    estado(token ? _tr("Los cambios se guardan solos.", "Changes save automatically.") : _tr("Solo lectura: puedes probar cambios, pero no se guardan. Duplica la build para tener tu copia.", "Read only: you can try changes, but they are not saved. Duplicate the build to keep your own copy."));
+    estado(token ? _tr("Los cambios se guardan solos.", "Changes save automatically.") : _tr("Solo lectura: puedes probar cambios, pero no se guardan.", "Read only: you can try changes, but they are not saved."));
     calcular();
   }).catch((error) => {
     console.error(error);

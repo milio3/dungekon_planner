@@ -28,17 +28,14 @@ const origen = build.parche && build.parche !== parche.build
 <Base titulo={build.nombre} idioma={idioma}>
 <div class="pl" id="pl" data-id={build.id} data-parche={parche.id}>
   <header class="pl-barra">
-    <label class="pl-build">{t("Build", "Build")}
-      <input id="pl-nombre" type="text" maxlength="80" value={build.nombre} aria-label={t("Nombre de la build", "Build name")}>
+    <input id="pl-nombre" type="text" maxlength="80" value={build.nombre} aria-label={t("Nombre de la build", "Build name")}>
+    <label class="pl-autor">{t("por", "by")}
+      <input id="pl-autor" type="text" maxlength="40" value={build.autor} placeholder={t("anónimo", "anonymous")} aria-label={t("Autor de la build", "Build author")}>
     </label>
     <p class="pl-origen">{origen}</p>
     <div class="pl-acciones">
-      <button type="button" data-accion="duplicar">{t("Duplicar", "Duplicate")}</button>
-      <button type="button" class="secundario" data-accion="compartir">{t("Copiar enlace", "Copy link")}</button>
-      <button type="button" class="secundario" data-accion="editar" data-requiere-token hidden>{t("Copiar enlace de edición", "Copy edit link")}</button>
       <button type="button" class="secundario" data-accion="nueva">{t("Nueva build", "New build")}</button>
-      <button type="button" class="secundario" data-accion="copiar">{t("Copiar código", "Copy code")}</button>
-      <button type="button" class="secundario" data-accion="pegar">{t("Cargar código", "Load code")}</button>
+      <button type="button" class="secundario" data-accion="editar" data-requiere-token hidden>{t("Copiar enlace de edición", "Copy edit link")}</button>
       <button type="button" class="secundario" data-accion="imagen">{t("Exportar imagen", "Export image")}</button>
       <button type="button" class="secundario peligro" data-accion="borrar" data-requiere-token hidden>{t("Borrar", "Delete")}</button>
     </div>
@@ -73,29 +70,33 @@ const origen = build.parche && build.parche !== parche.build
   <section class="pl-objeto marco" id="pl-objeto" aria-label={t("Editor del objeto", "Item editor")} hidden></section>
 
   <aside class="pl-ficha marco" aria-labelledby="t-ficha">
-    <h3 id="t-ficha">{t("Ficha", "Sheet")}</h3>
+    <div class="pl-cab">
+      <h3 id="t-ficha">{t("Ficha", "Sheet")}</h3>
+      <button type="button" class="secundario pl-cuadrado" data-accion="calibrar" title={t("Ajustar a la ficha del juego", "Calibrate to game sheet")} aria-label={t("Ajustar a la ficha del juego", "Calibrate to game sheet")}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      </button>
+    </div>
     <div class="pl-dps">
       <output id="pl-dps" aria-describedby="pl-dps-ayuda">—</output>
-      <span id="pl-dps-ayuda">{t("DPS real: solo cuenta los bonus contra estados que aplicas", "Real DPS: only counts bonuses against statuses you apply")}</span>
+      <span id="pl-dps-ayuda" title={t("Solo cuenta los bonus contra estados que aplicas", "Only counts bonuses against statuses you apply")}>{t("DPS real", "Real DPS")}</span>
       <span id="pl-dps-ficha"></span>
       <span class="pl-estimado" id="pl-estimado"></span>
-      <span class="pl-nota" id="pl-supuesto"></span>
-      <span class="pl-nota" id="pl-sin-calcular"></span>
     </div>
     <dl class="pl-stats" id="pl-stats"></dl>
-    <h3>{t("Vida efectiva (EHP)", "Effective HP (EHP)")}</h3>
+    <div class="pl-cab">
+      <h3 title={t("Vida efectiva (EHP)", "Effective HP (EHP)")}>{t("Vida efectiva", "Effective HP")}</h3>
+      <label class="pl-ehp-enemigo">{t("Nv. enemigo", "Enemy lv.")}
+        <input id="pl-enemigo" class="numero" type="number" min="1" max="100000" inputmode="numeric" title={t("Nivel del enemigo. Vacío: el nivel del personaje", "Enemy level. Empty: the character level")}>
+      </label>
+    </div>
     <div class="pl-ehp">
       <p class="pl-ehp-resumen" id="pl-ehp-resumen"></p>
-      <label class="pl-ehp-enemigo">{t("Nivel del enemigo", "Enemy level")}
-        <input id="pl-enemigo" class="numero" type="number" min="1" max="100000" inputmode="numeric" title={t("Vacío: el nivel del personaje", "Empty: the character level")}>
-      </label>
       <table class="pl-ehp-tabla" id="pl-ehp-tabla"></table>
       <p class="pl-nota" id="pl-ehp-nota"></p>
     </div>
     <h3>{t("Reparto del daño", "Damage breakdown")}</h3>
     <div id="pl-reparto"></div>
     <p class="pl-nota" id="pl-estados"></p>
-    <button type="button" class="secundario" data-accion="calibrar">{t("Ajustar a la ficha del juego", "Calibrate to game sheet")}</button>
   </aside>
 </div>
 

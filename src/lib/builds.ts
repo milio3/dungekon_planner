@@ -8,10 +8,12 @@ import { hashToken, mismosHashes, nuevoToken } from "./tokens";
 
 export const MAXIMO_BYTES = 256 * 1024;
 const LARGO_NOMBRE = 80;
+const LARGO_AUTOR = 40;
 
 export interface ResumenBuild {
   id: string;
   nombre: string;
+  autor: string;
   clase: string;
   nivel: number;
   actualizada: Date;
@@ -29,6 +31,10 @@ export function limpiarNombre(nombre: unknown): string {
   return String(nombre ?? "").replace(/\s+/g, " ").trim().slice(0, LARGO_NOMBRE) || "Build nueva";
 }
 
+export function limpiarAutor(autor: unknown): string {
+  return String(autor ?? "").replace(/\s+/g, " ").trim().slice(0, LARGO_AUTOR);
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const idValido = (id: string | undefined): id is string => Boolean(id && UUID.test(id));
 
@@ -38,27 +44,29 @@ async function parcheActivo(): Promise<number | null> {
   return fila?.id ?? null;
 }
 
-export async function listar(limite: number): Promise<ResumenBuild[]> {
+/** Las más recientes; con `clase`, solo las de esa clase. */
+export async function listar(limite: number, clase = ""): Promise<ResumenBuild[]> {
   const db = await conectar();
-  return db.select({ id: builds.id, nombre: builds.nombre, clase: builds.clase, nivel: builds.nivel, actualizada: builds.actualizada })
-    .from(builds).orderBy(desc(builds.actualizada)).limit(limite);
+  return db.select({ id: builds.id, nombre: builds.nombre, autor: builds.autor, clase: builds.clase, nivel: builds.nivel, actualizada: builds.actualizada })
+    .from(builds).where(clase && claseValida(clase) ? eq(builds.clase, clase) : undefined)
+    .orderBy(desc(builds.actualizada)).limit(limite);
 }
 
 export async function obtener(id: string) {
   const db = await conectar();
   const [fila] = await db.select({
-    id: builds.id, nombre: builds.nombre, clase: builds.clase, nivel: builds.nivel, datos: builds.datos,
+    id: builds.id, nombre: builds.nombre, autor: builds.autor, clase: builds.clase, nivel: builds.nivel, datos: builds.datos,
     actualizada: builds.actualizada, parche: parches.build,
   }).from(builds).leftJoin(parches, eq(parches.id, builds.parche_id)).where(eq(builds.id, id));
   return fila ?? null;
 }
 
-export async function crear(nombre: unknown, datos: Record<string, any>): Promise<{ id: string; token: string }> {
+export async function crear(nombre: unknown, autor: unknown, datos: Record<string, any>): Promise<{ id: string; token: string }> {
   const limpio = limpiarDatos(datos);
   const token = nuevoToken();
   const db = await conectar();
   const [fila] = await db.insert(builds).values({
-    nombre: limpiarNombre(nombre), clase: String(limpio.clase), nivel: Number(limpio.nivel) || 1, datos: limpio,
+    nombre: limpiarNombre(nombre), autor: limpiarAutor(autor), clase: String(limpio.clase), nivel: Number(limpio.nivel) || 1, datos: limpio,
     parche_id: await parcheActivo(), token_hash: await hashToken(token),
   }).returning({ id: builds.id });
   return { id: fila!.id, token };
@@ -72,11 +80,12 @@ async function autorizada(id: string, token: string): Promise<boolean | null> {
   return Boolean(token) && mismosHashes(fila.hash, await hashToken(token));
 }
 
-export async function guardar(id: string, token: string, cambios: { nombre?: unknown; datos?: Record<string, any> }): Promise<boolean | null> {
+export async function guardar(id: string, token: string, cambios: { nombre?: unknown; autor?: unknown; datos?: Record<string, any> }): Promise<boolean | null> {
   const permiso = await autorizada(id, token);
   if (!permiso) return permiso;
   const valores: Partial<typeof builds.$inferInsert> = { actualizada: new Date() };
   if (cambios.nombre !== undefined) valores.nombre = limpiarNombre(cambios.nombre);
+  if (cambios.autor !== undefined) valores.autor = limpiarAutor(cambios.autor);
   if (cambios.datos) {
     const limpio = limpiarDatos(cambios.datos);
     Object.assign(valores, { datos: limpio, clase: String(limpio.clase), nivel: Number(limpio.nivel) || 1, parche_id: await parcheActivo() });

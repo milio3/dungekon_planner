@@ -22,7 +22,7 @@ export const PUT: APIRoute = async ({ params, request }) => {
     return error(400, "Build no válida o demasiado grande.");
   }
   const datos = cuerpo?.datos && typeof cuerpo.datos === "object" && !Array.isArray(cuerpo.datos) ? cuerpo.datos : undefined;
-  const r = await guardar(params.id, tokenDe(request), { nombre: cuerpo?.nombre, datos });
+  const r = await guardar(params.id, tokenDe(request), { nombre: cuerpo?.nombre, autor: cuerpo?.autor, datos });
   return r ? json({ guardado: true }) : sinPermiso(r);
 };
 
