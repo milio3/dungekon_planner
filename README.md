@@ -66,3 +66,18 @@ instalación, la compilación, los scripts y los tests.
 - `src/cliente/`: el planificador en el navegador (`planificador.js` adaptado de dungekon) y la sesión de builds.
 - `src/pages/api/`: parche activo, catálogo inmutable por parche (cacheado un año) y builds.
 - `scripts/`: exportación desde dungekon, importación del parche, migraciones y fixtures.
+
+## Builds de referencia para Endless 500
+
+`scripts/endless_austero.py` busca, con el optimizador y el simulador de dungekon, la build más barata de una clase
+que llega al piso 500 del Abismo. Sube el iLvl del equipo por escalones (2100 → 8000), prueba 3 semillas del
+optimizador en cada uno y se queda con el primer escalón que limpia sin morir los 70 pisos del ciclo 431–500. No usa
+contenido Ultimate (talismanes, mascotas y piedras), que empieza a caer en el piso 500. Equipo T1 +12, sigilos T5,
+gemas T6, mascota 5★, Cénit 100 (50 regeneración, 25 vida por golpe, 25 daño crítico) y sin Cubo.
+
+```powershell
+cd ..\dungekon
+.venv\Scripts\python.exe ..\dungekon_planner\scripts\endless_austero.py --clase mage --elemento fire --salida ..\dungekon_planner\.datos\endless_austero\mage.json
+cd ..\dungekon_planner
+bun --env-file=.env.neon scripts/subir_endless.ts --reemplazar .datos/endless_austero/*.json
+```
