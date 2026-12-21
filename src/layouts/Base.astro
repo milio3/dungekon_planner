@@ -1,6 +1,7 @@
 ---
 import { VERSION } from "../version";
 import { COOKIE_IDIOMA, type Idioma } from "../lib/idioma";
+import SpeedInsights from "@vercel/speed-insights/astro";
 
 interface Props {
   titulo: string;
@@ -48,5 +49,6 @@ const t = (es: string, en: string) => (idioma === "en" ? en : es);
     location.reload();
   }));
 </script>
+<SpeedInsights />
 </body>
 </html>
