@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { claseValida, listar } from "../lib/builds";
 import { parcheActivo, seccionEditor } from "../lib/catalogo";
 import { idiomaDe, traductor } from "../lib/idioma";
+import { emblemaClase } from "../lib/iconos-clase";
 
 export const prerender = false;
 
@@ -15,10 +16,10 @@ const clase = claseValida(filtro) ? filtro : "";
 const recientes = parche ? await listar(60, clase) : [];
 const fecha = (d: Date) => d.toLocaleDateString(idioma === "en" ? "en-GB" : "es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" });
 ---
-<Base titulo={t("Builds", "Builds")} idioma={idioma}>
+<Base titulo={t("Builds", "Builds")} idioma={idioma} parche={parche?.build}>
 <div class="encabezado">
   <h2>{t("Planificador de builds", "Build planner")}</h2>
-  <span class="nota">{parche ? t(`Datos del parche ${parche.build}`, `Data from patch ${parche.build}`) : t("Aún no hay ningún parche importado: ejecuta la migración y la importación del catálogo contra esta base (ver README).", "No patch imported yet: run the migration and the catalogue import against this database (see README).")}</span>
+  {!parche && <span class="nota">{t("Aún no hay ningún parche importado: ejecuta la migración y la importación del catálogo contra esta base (ver README).", "No patch imported yet: run the migration and the catalogue import against this database (see README).")}</span>}
 </div>
 
 <div class="inicio">
@@ -49,14 +50,14 @@ const fecha = (d: Date) => d.toLocaleDateString(idioma === "en" ? "en-GB" : "es-
       <nav class="inicio-filtro" aria-label={t("Filtrar por clase", "Filter by class")}>
         <a href="/" aria-current={clase ? undefined : "page"}>{t("Todas", "All")}</a>
         {Object.entries(clases).map(([k, v]) => <a href={`/?clase=${k}`} aria-current={k === clase ? "page" : undefined}>
-          <img src={`/iconos/chars/${k}_retrato.png`} alt="" loading="lazy" onerror="this.remove()">{v}</a>)}
+          <Fragment set:html={emblemaClase(k)} />{v}</a>)}
       </nav>
     </div>
     {recientes.length ? (
       <ul class="inicio-lista">
         {recientes.map((b) => (
           <li><a href={`/b/${b.id}`}>
-            <img src={`/iconos/chars/${b.clase}_retrato.png`} alt="" loading="lazy" onerror="this.remove()">
+            <Fragment set:html={emblemaClase(b.clase)} />
             <span><b>{b.nombre}</b><small>{clases[b.clase] ?? b.clase} · {t("Nv.", "Lv.")} {b.nivel}{b.autor && ` · ${t("por", "by")} ${b.autor}`} · {fecha(b.actualizada)}</small></span>
           </a></li>
         ))}
@@ -67,6 +68,7 @@ const fecha = (d: Date) => d.toLocaleDateString(idioma === "en" ? "en-GB" : "es-
 <script id="datos-clases" type="application/json" set:html={JSON.stringify(clases)}></script>
 <script>
   import { autorRecordado, crearBuild, misBuilds, recordarAutor } from "../cliente/sesion";
+  import { emblemaClase } from "../lib/iconos-clase";
 
   const clases = JSON.parse(document.getElementById("datos-clases")!.textContent || "{}");
   const t = (es: string, en: string) => (window.DUNGEKON_LANG === "en" ? en : es);
@@ -75,7 +77,7 @@ const fecha = (d: Date) => d.toLocaleDateString(idioma === "en" ? "en-GB" : "es-
   const mias = misBuilds().filter((b) => !filtro || b.clase === filtro);
   if (mias.length) {
     document.getElementById("mias")!.innerHTML = mias.map((b) => `<li><a href="/b/${esc(b.id)}">
-      <img src="/iconos/chars/${esc(b.clase || "mage")}_retrato.png" alt="" loading="lazy" onerror="this.remove()">
+      ${emblemaClase(b.clase)}
       <span><b>${esc(b.nombre || t("Build sin nombre", "Untitled build"))}</b><small>${esc(clases[b.clase] ?? b.clase ?? "")}</small></span></a></li>`).join("");
   }
   const form = document.getElementById("nueva") as HTMLFormElement;

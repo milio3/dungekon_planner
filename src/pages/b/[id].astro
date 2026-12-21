@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import { idValido, obtener } from "../../lib/builds";
 import { parcheActivo, seccionEditor } from "../../lib/catalogo";
 import { idiomaDe, traductor } from "../../lib/idioma";
+import { emblemaClase } from "../../lib/iconos-clase";
 
 export const prerender = false;
 
@@ -21,18 +22,20 @@ const datos = build.datos as Record<string, any>;
 const arte = (await seccionEditor(parche.id, build.clase, "es", "arte")) ?? {};
 const clases = (await seccionEditor(parche.id, build.clase, idioma, "clases")) ?? {};
 const retrato = String((arte as any).retrato || `/img/retratos/${build.clase}.jpg`);
+// La versión del juego va en el pie; aquí solo se avisa si la build se guardó con otro parche.
 const origen = build.parche && build.parche !== parche.build
   ? t(`Guardada con el parche ${build.parche}; se calcula con el ${parche.build}.`, `Saved with patch ${build.parche}; calculated with ${parche.build}.`)
-  : t(`Parche ${parche.build}`, `Patch ${parche.build}`);
+  : "";
 ---
-<Base titulo={build.nombre} idioma={idioma}>
+<Base titulo={build.nombre} idioma={idioma} parche={parche.build}>
 <div class="pl" id="pl" data-id={build.id} data-parche={parche.id}>
   <header class="pl-barra">
+    <Fragment set:html={emblemaClase(build.clase, String((clases as Record<string, string>)[build.clase] ?? build.clase))} />
     <input id="pl-nombre" type="text" maxlength="80" value={build.nombre} aria-label={t("Nombre de la build", "Build name")}>
     <label class="pl-autor">{t("por", "by")}
       <input id="pl-autor" type="text" maxlength="40" value={build.autor} placeholder={t("anónimo", "anonymous")} aria-label={t("Autor de la build", "Build author")}>
     </label>
-    <p class="pl-origen">{origen}</p>
+    {origen && <p class="pl-origen vieja">{origen}</p>}
     <div class="pl-acciones">
       <button type="button" class="secundario" data-accion="nueva">{t("Nueva build", "New build")}</button>
       <button type="button" class="secundario" data-accion="editar" data-requiere-token hidden>{t("Copiar enlace de edición", "Copy edit link")}</button>

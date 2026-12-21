@@ -94,3 +94,25 @@ body:has(.pl) .cabecera{height:52px}
 main:has(.pl){padding-top:8px;padding-bottom:8px}
 .pl-ehp-tabla sup,.pl-stats sup{line-height:0}
 .pl-ficha{top:60px}
+
+/* Emblema de clase: trazo con el color de la clase sobre un círculo tenue */
+.emblema{display:inline-grid;place-items:center;width:36px;height:36px;flex:none;border-radius:50%;color:var(--clase);
+  background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--clase) 22%,transparent),color-mix(in srgb,var(--clase) 6%,transparent));
+  border:1px solid color-mix(in srgb,var(--clase) 50%,transparent)}
+.emblema svg{width:60%;height:60%}
+.inicio-filtro .emblema{width:22px;height:22px;border:0}
+.inicio-filtro a{padding-left:4px}
+.pl-barra .emblema{width:32px;height:32px}
+
+/* Pie: aviso de propiedad de las imágenes y versiones */
+.pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 16px;padding:6px var(--margen);
+  border-top:1px solid var(--linea);color:var(--tenue);font-size:12px;line-height:1.4}
+.pie p{margin:0}
+.pie-versiones{display:flex;gap:12px;font-variant-numeric:tabular-nums}
+.pie-versiones span+span::before{content:"·";margin-right:12px;opacity:.6}
+/* Con el pie, la página de build recupera algo de alto en cabecera y ficha */
+body:has(.pl) .cabecera{height:46px}
+.pl h3,.pl .pl-cab{margin-top:8px;margin-bottom:4px}
+.pl-ficha .pl-cab:first-child{margin-top:0}
+.pl-dps{padding-bottom:4px}
+.pl-stats div,.pl-ehp-tabla th,.pl-ehp-tabla td{line-height:1.22}

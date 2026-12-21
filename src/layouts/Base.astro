@@ -5,8 +5,10 @@ import { COOKIE_IDIOMA, type Idioma } from "../lib/idioma";
 interface Props {
   titulo: string;
   idioma: Idioma;
+  /** Versión del juego del parche activo, para el pie. */
+  parche?: string | null;
 }
-const { titulo, idioma } = Astro.props;
+const { titulo, idioma, parche } = Astro.props;
 const t = (es: string, en: string) => (idioma === "en" ? en : es);
 ---
 <!doctype html>
@@ -27,20 +29,22 @@ const t = (es: string, en: string) => (idioma === "en" ? en : es);
     <span class="sello" aria-hidden="true">✦</span>
     <span class="marca-texto"><b>Dungekon</b><small>{t("Planificador de builds", "Build planner")}</small></span>
   </a>
-  <nav class="secciones" aria-label={t("Secciones", "Sections")}>
-    <a href="/" aria-current={Astro.url.pathname === "/" ? "true" : undefined}>{t("Builds", "Builds")}</a>
-  </nav>
   <div class="cabecera-der">
     <nav class="selector-idioma" aria-label={t("Cambiar idioma", "Change language")}>
       <a href="#" data-idioma="es" aria-current={idioma === "es" ? "true" : undefined}>ES</a>
       <a href="#" data-idioma="en" aria-current={idioma === "en" ? "true" : undefined}>EN</a>
     </nav>
-    <span class="version">v{VERSION}</span>
   </div>
 </header>
 <main>
   <slot />
 </main>
+<footer class="pie">
+  <p>{t(
+    "Proyecto de la comunidad, sin relación oficial con Dungekon Online. Las imágenes, iconos y retratos son propiedad del juego y de sus autores.",
+    "Community project, not affiliated with Dungekon Online. Images, icons and portraits are property of the game and its authors.")}</p>
+  <p class="pie-versiones">{parche && <span>{t("Juego", "Game")} {parche}</span>}<span>{t("Planificador", "Planner")} v{VERSION}</span></p>
+</footer>
 <script is:inline define:vars={{ COOKIE_IDIOMA }}>
   document.querySelectorAll("[data-idioma]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
