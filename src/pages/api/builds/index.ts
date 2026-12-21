@@ -1,10 +1,13 @@
 import type { APIRoute } from "astro";
 import { cuerpoJson, error, json } from "../../../lib/api";
-import { crear, listar, MAXIMO_BYTES } from "../../../lib/builds";
+import { crear, existentes, listar, MAXIMO_BYTES } from "../../../lib/builds";
 
 export const prerender = false;
 
 export const GET: APIRoute = async ({ url }) => {
+  // `?ids=a,b,c`: cuáles de esas builds siguen existiendo (el navegador olvida las borradas).
+  const ids = url.searchParams.get("ids");
+  if (ids !== null) return json({ ids: await existentes(ids.split(",")) }, 200, { "Cache-Control": "no-store" });
   const limite = Math.max(1, Math.min(100, Number(url.searchParams.get("limite")) || 50));
   return json(await listar(limite, url.searchParams.get("clase") ?? ""), 200, { "Cache-Control": "public, max-age=0, s-maxage=15" });
 };

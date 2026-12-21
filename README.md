@@ -21,6 +21,10 @@ bun test                             # paridad con el motor de Python y EHP
 
 Los enlaces de edición de las builds importadas quedan en `.datos/enlaces_edicion.txt` (no se versiona).
 
+Si el proyecto está en OneDrive u otra carpeta sincronizada, pon la base local fuera de ella con `PGLITE_RUTA` en un
+`.env` (por ejemplo `PGLITE_RUTA=C:/Users/<tú>/AppData/Local/dungekon_planner/pglite`): la sincronización y los permisos
+de OneDrive pueden impedir que PGlite cree su fichero de bloqueo.
+
 `catalogo:importar` necesita el entorno de dungekon (`uv`) porque genera el catálogo con sus mismas funciones. La base
 local PGlite admite un solo proceso: para importar en local, para antes `bun run dev`.
 

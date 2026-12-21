@@ -38,6 +38,7 @@ const origen = build.parche && build.parche !== parche.build
     {origen && <p class="pl-origen vieja">{origen}</p>}
     <div class="pl-acciones">
       <button type="button" class="secundario" data-accion="nueva">{t("Nueva build", "New build")}</button>
+      <button type="button" class="secundario" data-accion="duplicar" title={t("Crea una copia tuya de esta build", "Creates your own copy of this build")}>{t("Duplicar", "Duplicate")}</button>
       <button type="button" class="secundario" data-accion="editar" data-requiere-token hidden>{t("Copiar enlace de edición", "Copy edit link")}</button>
       <button type="button" class="secundario" data-accion="imagen">{t("Exportar imagen", "Export image")}</button>
       <button type="button" class="secundario peligro" data-accion="borrar" data-requiere-token hidden>{t("Borrar", "Delete")}</button>

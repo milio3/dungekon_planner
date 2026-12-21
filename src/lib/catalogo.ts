@@ -1,6 +1,6 @@
 // Lectura del catálogo de un parche para el navegador.
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { conectar } from "../db/cliente";
 import { catalogoEditor, catalogoFuentes, parches } from "../db/esquema";
 
@@ -48,4 +48,12 @@ export async function seccionEditor(parcheId: number, clase: string, idioma: str
   const [fila] = await db.select({ datos: catalogoEditor.datos }).from(catalogoEditor).where(and(
     eq(catalogoEditor.parche_id, parcheId), eq(catalogoEditor.clase, clase), eq(catalogoEditor.idioma, idioma), eq(catalogoEditor.seccion, seccion)));
   return fila?.datos ?? null;
+}
+
+/** Varias secciones del editor de una clase en una sola consulta. */
+export async function seccionesEditor(parcheId: number, clase: string, idioma: string, secciones: string[]): Promise<Record<string, unknown>> {
+  const db = await conectar();
+  const filas = await db.select({ seccion: catalogoEditor.seccion, datos: catalogoEditor.datos }).from(catalogoEditor).where(and(
+    eq(catalogoEditor.parche_id, parcheId), eq(catalogoEditor.clase, clase), eq(catalogoEditor.idioma, idioma), inArray(catalogoEditor.seccion, secciones)));
+  return Object.fromEntries(filas.map((f) => [f.seccion, f.datos]));
 }

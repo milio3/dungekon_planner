@@ -1,6 +1,6 @@
 // Operaciones sobre las builds guardadas.
 
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { conectar } from "../db/cliente";
 import { builds, parches } from "../db/esquema";
 import { CLASES, personajeDesde } from "../motor/motor";
@@ -48,6 +48,22 @@ async function parcheActivo(): Promise<number | null> {
 export async function listar(limite: number, clase = ""): Promise<ResumenBuild[]> {
   const db = await conectar();
   return db.select({ id: builds.id, nombre: builds.nombre, autor: builds.autor, clase: builds.clase, nivel: builds.nivel, actualizada: builds.actualizada })
+    .from(builds).where(clase && claseValida(clase) ? eq(builds.clase, clase) : undefined)
+    .orderBy(desc(builds.actualizada)).limit(limite);
+}
+
+/** De esos identificadores, los que siguen existiendo. */
+export async function existentes(ids: string[]): Promise<string[]> {
+  const validos = ids.filter(idValido).slice(0, 200);
+  if (!validos.length) return [];
+  const db = await conectar();
+  return (await db.select({ id: builds.id }).from(builds).where(inArray(builds.id, validos))).map((f) => f.id);
+}
+
+/** Como `listar`, con los datos de cada build para su previsualización. */
+export async function listarConDatos(limite: number, clase = ""): Promise<(ResumenBuild & { datos: Record<string, any> })[]> {
+  const db = await conectar();
+  return db.select({ id: builds.id, nombre: builds.nombre, autor: builds.autor, clase: builds.clase, nivel: builds.nivel, actualizada: builds.actualizada, datos: builds.datos })
     .from(builds).where(clase && claseValida(clase) ? eq(builds.clase, clase) : undefined)
     .orderBy(desc(builds.actualizada)).limit(limite);
 }

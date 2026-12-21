@@ -72,7 +72,7 @@ import { autorRecordado, borrarToken, crearBuild, guardarToken, recordarAutor, t
   }
   const horaAhora = () => new Date().toLocaleTimeString(_loc(), { hour: "2-digit", minute: "2-digit" });
   async function guardar(cambios = { datos: p }) {
-    if (!token) { estado(_tr("Solo lectura: tus cambios no se guardan.", "Read only: your changes are not saved.")); return; }
+    if (!token) { estado(_tr("Solo lectura: tus cambios no se guardan. Duplícala para tener tu copia.", "Read only: your changes are not saved. Duplicate it to keep your own copy.")); return; }
     const r = await fetch(`/api/builds/${idBuild}`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(cambios) });
     estado(r.ok ? `${_tr("Guardado a las", "Saved at")} ${horaAhora()}` : r.status === 403 ? _tr("Este enlace no permite editar la build.", "This link cannot edit the build.") : _tr("No se pudo guardar.", "Could not save."));
   }
@@ -1666,6 +1666,7 @@ import { autorRecordado, borrarToken, crearBuild, guardarToken, recordarAutor, t
     const accion = e.target.closest("[data-accion]")?.dataset.accion;
     const nombre = nombreBuild();
     if (accion === "nueva") abrirNuevaBuild();
+    else if (accion === "duplicar") crear(`${nombre} (${_tr("copia", "copy")})`, autorRecordado(), p);
     else if (accion === "imagen") abrirExportarImagen(nombre);
     else if (accion === "editar") copiarTexto(`${location.origin}/b/${idBuild}#token=${token}`, _tr("Enlace de edición copiado: guárdalo, es la única forma de editar la build desde otro navegador.", "Edit link copied: keep it, it is the only way to edit the build from another browser."));
     else if (accion === "borrar") {
@@ -1709,7 +1710,7 @@ import { autorRecordado, borrarToken, crearBuild, guardarToken, recordarAutor, t
     cat = c;
     prepararCasillas();
     pintarRanuras(); pintarMascota(); pintarTalismanes(); pintarHabilidades(); pintarAuras(); pintarConsumibles(); pintarTalentos();
-    estado(token ? _tr("Los cambios se guardan solos.", "Changes save automatically.") : _tr("Solo lectura: puedes probar cambios, pero no se guardan.", "Read only: you can try changes, but they are not saved."));
+    estado(token ? _tr("Los cambios se guardan solos.", "Changes save automatically.") : _tr("Solo lectura: puedes probar cambios, pero no se guardan. Duplícala para tener tu copia.", "Read only: you can try changes, but they are not saved. Duplicate it to keep your own copy."));
     calcular();
   }).catch((error) => {
     console.error(error);

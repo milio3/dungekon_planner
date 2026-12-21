@@ -5,7 +5,9 @@ import * as esquema from "./esquema";
 
 export type Base = PgDatabase<PgQueryResultHKT, typeof esquema>;
 
-const RUTA_LOCAL = ".datos/pglite";
+// Fuera de carpetas sincronizadas (OneDrive): su sincronización y permisos pueden impedir que PGlite cree su bloqueo.
+// Astro carga el `.env` en `import.meta.env`; Bun, en `process.env` (scripts).
+const RUTA_LOCAL = process.env.PGLITE_RUTA || import.meta.env?.PGLITE_RUTA || ".datos/pglite";
 let local: Promise<Base> | null = null;
 let cerrarLocal: () => Promise<void> = async () => {};
 

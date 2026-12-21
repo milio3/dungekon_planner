@@ -3,7 +3,7 @@
 // Con `--reemplazar` borra antes las builds del Endless que subió este script (autor «Optimizador»).
 import { appendFileSync, readFileSync } from "node:fs";
 import { and, eq, like } from "drizzle-orm";
-import { conectar } from "../src/db/cliente";
+import { conectar, conectarConTransacciones } from "../src/db/cliente";
 import { builds } from "../src/db/esquema";
 import { crear } from "../src/lib/builds";
 
@@ -36,4 +36,5 @@ for (const fichero of argumentos.filter((a) => !a.startsWith("--"))) {
 }
 if (enlaces.length) appendFileSync(".datos/enlaces_edicion.txt", `${enlaces.join("\n")}\n`);
 console.log(`${enlaces.length} builds subidas a ${process.env.DATABASE_URL ? "Neon" : "la base local"}; enlaces de edición en .datos/enlaces_edicion.txt`);
-process.exit(0);
+// Cierra la base: con PGlite, salir sin cerrarla la deja bloqueada.
+await (await conectarConTransacciones()).cerrar();
