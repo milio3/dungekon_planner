@@ -79,6 +79,8 @@ def _editor(ruta_bd: Path, ruta_iconos: Path) -> tuple[dict[str, Any], set[str]]
     iconos: set[str] = set()
     for clase in CLASES:
         arte = _arte(ruta_iconos, motor, clase)
+        # En el planificador los retratos están en /img/retratos/ (en dungekon, en /static/img/retratos/).
+        arte["retrato"] = re.sub(r"^/static/img/retratos/([\w-]+\.jpg).*$", r"/img/retratos/\1", arte["retrato"])
         _iconos(arte, iconos)
         for lang in IDIOMAS:
             datos = {**personajes.catalogo(ruta_bd, clase, lang), "objetos": datos_objetos(motor, clase, lang)}

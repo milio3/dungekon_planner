@@ -1,0 +1,115 @@
+---
+import Base from "../../layouts/Base.astro";
+import { idValido, obtener } from "../../lib/builds";
+import { parcheActivo, seccionEditor } from "../../lib/catalogo";
+import { idiomaDe, traductor } from "../../lib/idioma";
+
+export const prerender = false;
+
+const idioma = idiomaDe(Astro.cookies, Astro.request);
+const t = traductor(idioma);
+const id = Astro.params.id;
+const build = idValido(id) ? await obtener(id) : null;
+const parche = await parcheActivo();
+if (!build || !parche) {
+  return new Response(t("Build no encontrada", "Build not found"), { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
+const datos = build.datos as Record<string, any>;
+const arte = (await seccionEditor(parche.id, build.clase, "es", "arte")) ?? {};
+const clases = (await seccionEditor(parche.id, build.clase, idioma, "clases")) ?? {};
+const retrato = String((arte as any).retrato || `/img/retratos/${build.clase}.jpg`);
+const origen = build.parche && build.parche !== parche.build
+  ? t(`Guardada con el parche ${build.parche}; se calcula con el ${parche.build}.`, `Saved with patch ${build.parche}; calculated with ${parche.build}.`)
+  : t(`Parche ${parche.build}`, `Patch ${parche.build}`);
+---
+<Base titulo={build.nombre} idioma={idioma}>
+<div class="pl" id="pl" data-id={build.id} data-parche={parche.id}>
+  <header class="pl-barra">
+    <label class="pl-build">{t("Build", "Build")}
+      <input id="pl-nombre" type="text" maxlength="80" value={build.nombre} aria-label={t("Nombre de la build", "Build name")}>
+    </label>
+    <p class="pl-origen">{origen}</p>
+    <div class="pl-acciones">
+      <button type="button" data-accion="duplicar">{t("Duplicar", "Duplicate")}</button>
+      <button type="button" class="secundario" data-accion="compartir">{t("Copiar enlace", "Copy link")}</button>
+      <button type="button" class="secundario" data-accion="editar" data-requiere-token hidden>{t("Copiar enlace de edición", "Copy edit link")}</button>
+      <button type="button" class="secundario" data-accion="nueva">{t("Nueva build", "New build")}</button>
+      <button type="button" class="secundario" data-accion="copiar">{t("Copiar código", "Copy code")}</button>
+      <button type="button" class="secundario" data-accion="pegar">{t("Cargar código", "Load code")}</button>
+      <button type="button" class="secundario" data-accion="imagen">{t("Exportar imagen", "Export image")}</button>
+      <button type="button" class="secundario peligro" data-accion="borrar" data-requiere-token hidden>{t("Borrar", "Delete")}</button>
+    </div>
+    <p class="pl-estado" id="pl-estado" role="status" aria-live="polite">{t("Cargando datos del juego…", "Loading game data…")}</p>
+  </header>
+
+  <section class="pl-personaje marco" aria-label={t("Personaje", "Character")}>
+    <div class="pl-escena">
+      <h2 class="pl-rotulo" id="pl-rotulo"></h2>
+      <div class="pl-col-izq" id="pl-ranuras-izq"></div>
+      <div class="pl-retrato" aria-hidden="true"><img src={retrato} onerror={`this.onerror=null;this.src='/iconos/chars/${build.clase}_retrato.png'`} alt=""></div>
+      <div class="pl-col-der" id="pl-ranuras-der"></div>
+      <div class="pl-pie-escena">
+        <div id="pl-mascota"></div>
+        <div class="pl-talismanes" id="pl-talismanes" role="group" aria-label={t("Talismanes", "Blessings")}></div>
+        <div class="pl-consumibles" id="pl-consumibles"></div>
+      </div>
+    </div>
+    <h3 id="t-habilidades">{t("Habilidades", "Skills")}</h3>
+    <div class="pl-habilidades" id="pl-habilidades"></div>
+    <h3 id="t-auras" hidden>{t("Auras oscuras", "Dark auras")}</h3>
+    <div class="pl-auras" id="pl-auras" role="group" aria-labelledby="t-auras" hidden></div>
+  </section>
+
+  <section class="pl-talentos marco" aria-labelledby="t-talentos">
+    <h3 id="t-talentos" class="sr">{t("Progresión de la build", "Build progression")}</h3>
+    <div class="pl-secciones" id="pl-secciones" role="tablist" aria-label={t("Ascendencia, Talentos, Cénit y El Cubo", "Ascendancy, Talents, Zenith and The Cube")}></div>
+    <div class="pl-pestanas" id="pl-pestanas" role="tablist" aria-label={t("Casillas de constelaciones", "Constellation slots")}></div>
+    <div class="pl-panel" id="pl-panel" role="tabpanel"></div>
+  </section>
+
+  <section class="pl-objeto marco" id="pl-objeto" aria-label={t("Editor del objeto", "Item editor")} hidden></section>
+
+  <aside class="pl-ficha marco" aria-labelledby="t-ficha">
+    <h3 id="t-ficha">{t("Ficha", "Sheet")}</h3>
+    <div class="pl-dps">
+      <output id="pl-dps" aria-describedby="pl-dps-ayuda">—</output>
+      <span id="pl-dps-ayuda">{t("DPS real: solo cuenta los bonus contra estados que aplicas", "Real DPS: only counts bonuses against statuses you apply")}</span>
+      <span id="pl-dps-ficha"></span>
+      <span class="pl-estimado" id="pl-estimado"></span>
+      <span class="pl-nota" id="pl-supuesto"></span>
+      <span class="pl-nota" id="pl-sin-calcular"></span>
+    </div>
+    <dl class="pl-stats" id="pl-stats"></dl>
+    <h3>{t("Vida efectiva (EHP)", "Effective HP (EHP)")}</h3>
+    <div class="pl-ehp">
+      <p class="pl-ehp-resumen" id="pl-ehp-resumen"></p>
+      <label class="pl-ehp-enemigo">{t("Nivel del enemigo", "Enemy level")}
+        <input id="pl-enemigo" class="numero" type="number" min="1" max="100000" inputmode="numeric" title={t("Vacío: el nivel del personaje", "Empty: the character level")}>
+      </label>
+      <table class="pl-ehp-tabla" id="pl-ehp-tabla"></table>
+      <p class="pl-nota" id="pl-ehp-nota"></p>
+    </div>
+    <h3>{t("Reparto del daño", "Damage breakdown")}</h3>
+    <div id="pl-reparto"></div>
+    <p class="pl-nota" id="pl-estados"></p>
+    <button type="button" class="secundario" data-accion="calibrar">{t("Ajustar a la ficha del juego", "Calibrate to game sheet")}</button>
+  </aside>
+</div>
+
+<dialog class="pl-dialogo" id="pl-dialogo" aria-labelledby="pl-dialogo-titulo">
+  <form method="dialog" class="pl-dialogo-marco">
+    <header>
+      <h2 id="pl-dialogo-titulo"></h2>
+      <button type="submit" class="secundario" aria-label={t("Cerrar", "Close")} value="cerrar">✕</button>
+    </header>
+    <div id="pl-dialogo-cuerpo"></div>
+  </form>
+</dialog>
+
+<script id="datos-personaje" type="application/json" set:html={JSON.stringify({ ...datos, clase: build.clase }).replaceAll("<", "\\u003c")}></script>
+<script id="datos-arte" type="application/json" set:html={JSON.stringify(arte).replaceAll("<", "\\u003c")}></script>
+<script id="datos-clases" type="application/json" set:html={JSON.stringify(clases).replaceAll("<", "\\u003c")}></script>
+<script>
+  import "../../cliente/planificador-entrada";
+</script>
+</Base>

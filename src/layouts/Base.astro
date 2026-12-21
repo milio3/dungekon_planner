@@ -1,0 +1,52 @@
+---
+import { VERSION } from "../version";
+import { COOKIE_IDIOMA, type Idioma } from "../lib/idioma";
+
+interface Props {
+  titulo: string;
+  idioma: Idioma;
+}
+const { titulo, idioma } = Astro.props;
+const t = (es: string, en: string) => (idioma === "en" ? en : es);
+---
+<!doctype html>
+<html lang={idioma}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{titulo} · Dungekon</title>
+<link rel="icon" href="/iconos/ui/star.png">
+<link rel="stylesheet" href={`/css/estilo.css?v=${VERSION}`}>
+<link rel="stylesheet" href={`/css/planificador.css?v=${VERSION}`}>
+<script is:inline define:vars={{ idioma }}>window.DUNGEKON_LANG = idioma;</script>
+<script is:inline src={`/js/i18n.js?v=${VERSION}`}></script>
+</head>
+<body>
+<header class="cabecera">
+  <a class="marca" href="/">
+    <span class="sello" aria-hidden="true">✦</span>
+    <span class="marca-texto"><b>Dungekon</b><small>{t("Planificador de builds", "Build planner")}</small></span>
+  </a>
+  <nav class="secciones" aria-label={t("Secciones", "Sections")}>
+    <a href="/" aria-current={Astro.url.pathname === "/" ? "true" : undefined}>{t("Builds", "Builds")}</a>
+  </nav>
+  <div class="cabecera-der">
+    <nav class="selector-idioma" aria-label={t("Cambiar idioma", "Change language")}>
+      <a href="#" data-idioma="es" aria-current={idioma === "es" ? "true" : undefined}>ES</a>
+      <a href="#" data-idioma="en" aria-current={idioma === "en" ? "true" : undefined}>EN</a>
+    </nav>
+    <span class="version">v{VERSION}</span>
+  </div>
+</header>
+<main>
+  <slot />
+</main>
+<script is:inline define:vars={{ COOKIE_IDIOMA }}>
+  document.querySelectorAll("[data-idioma]").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    document.cookie = `${COOKIE_IDIOMA}=${a.dataset.idioma}; path=/; max-age=31536000; samesite=lax`;
+    location.reload();
+  }));
+</script>
+</body>
+</html>

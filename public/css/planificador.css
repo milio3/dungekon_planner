@@ -1,0 +1,30 @@
+/* Lo propio del planificador desplegado: portada de builds, nombre editable, EHP y aviso de solo lectura. */
+.inicio{display:grid;grid-template-columns:minmax(280px,1fr) minmax(280px,1fr);gap:16px;padding:0 var(--margen) 32px}
+.inicio-recientes{grid-column:1 / -1}
+.inicio h3{margin-bottom:10px}
+.inicio-form{display:grid;gap:10px;margin-bottom:8px}
+.inicio-form label,.pl-nueva label{display:grid;gap:4px;color:var(--tenue)}
+.inicio-form button{justify-self:start}
+.inicio-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px}
+.inicio-lista a{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--linea);border-radius:var(--radio);text-decoration:none;color:var(--texto);background:#ffffff05}
+.inicio-lista a:hover,.inicio-lista a:focus-visible{border-color:var(--oro-suave);background:#e2bd6210}
+.inicio-lista img{width:36px;height:36px;object-fit:cover;border-radius:50%;flex:none}
+.inicio-lista span{display:grid;min-width:0}
+.inicio-lista b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inicio-lista small{color:var(--tenue);font-size:13px}
+#pl-nombre{font:700 16px Cinzel,serif;color:var(--oro);min-width:14rem}
+.pl-nueva{display:grid;gap:10px;margin-bottom:12px}
+.pl.solo-lectura .pl-estado{color:var(--aviso,#d9a441)}
+.pl-ehp{margin:6px 0 12px;font-size:13px}
+.pl-ehp-resumen{margin:0 0 6px}
+.pl-ehp-resumen b{font:700 18px Cinzel,serif;color:var(--oro)}
+.pl-ehp-resumen span{color:var(--tenue)}
+.pl-ehp-enemigo{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--tenue);margin-bottom:6px}
+.pl-ehp-enemigo input{width:7rem}
+.pl-ehp-tabla{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.pl-ehp-tabla th,.pl-ehp-tabla td{padding:2px 4px;border-bottom:1px dotted var(--linea);text-align:right}
+.pl-ehp-tabla th:first-child{text-align:left}
+.pl-ehp-tabla thead th{color:var(--tenue);font-weight:400}
+.pl-ehp-tabla tbody th{font-weight:400;color:var(--texto)}
+.pl-delta-ehp{margin-left:6px;font-size:.85em;opacity:.9}
+@media (max-width:760px){.inicio{grid-template-columns:1fr}}

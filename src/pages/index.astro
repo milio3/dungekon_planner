@@ -1,0 +1,87 @@
+---
+import Base from "../layouts/Base.astro";
+import { listar } from "../lib/builds";
+import { parcheActivo, seccionEditor } from "../lib/catalogo";
+import { idiomaDe, traductor } from "../lib/idioma";
+
+export const prerender = false;
+
+const idioma = idiomaDe(Astro.cookies, Astro.request);
+const t = traductor(idioma);
+const parche = await parcheActivo();
+const clases = ((parche && (await seccionEditor(parche.id, "mage", idioma, "clases"))) ?? {}) as Record<string, string>;
+const recientes = parche ? await listar(60) : [];
+const fecha = (d: Date) => d.toLocaleDateString(idioma === "en" ? "en-GB" : "es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" });
+---
+<Base titulo={t("Builds", "Builds")} idioma={idioma}>
+<div class="encabezado">
+  <h2>{t("Planificador de builds", "Build planner")}</h2>
+  <span class="nota">{parche ? t(`Datos del parche ${parche.build}`, `Data from patch ${parche.build}`) : t("Aún no hay ningún parche importado.", "No patch imported yet.")}</span>
+</div>
+
+<div class="inicio">
+  <section class="marco inicio-nueva" aria-labelledby="t-nueva">
+    <h3 id="t-nueva">{t("Nueva build", "New build")}</h3>
+    <form id="nueva" class="inicio-form">
+      <label>{t("Nombre", "Name")} <input name="nombre" type="text" maxlength="80" required value={t("Build nueva", "New build")}></label>
+      <label>{t("Clase", "Class")}
+        <select name="clase">{Object.entries(clases).map(([k, v]) => <option value={k} selected={k === "mage"}>{v}</option>)}</select>
+      </label>
+      <button type="submit" disabled={!parche}>{t("Crear y abrir", "Create and open")}</button>
+      <p class="pl-nota" role="status" id="nueva-estado"></p>
+    </form>
+    <p class="pl-nota">{t(
+      "Las builds son públicas por su enlace. Solo quien la crea (o tiene su enlace de edición) puede cambiarla: este navegador recuerda las tuyas.",
+      "Builds are public through their link. Only whoever creates one (or has its edit link) can change it: this browser remembers yours.")}</p>
+  </section>
+
+  <section class="marco" aria-labelledby="t-mias">
+    <h3 id="t-mias">{t("Tus builds", "Your builds")}</h3>
+    <ul class="inicio-lista" id="mias"><li class="pl-nota">{t("Todavía no has creado ninguna en este navegador.", "You have not created any in this browser yet.")}</li></ul>
+  </section>
+
+  <section class="marco inicio-recientes" aria-labelledby="t-recientes">
+    <h3 id="t-recientes">{t("Builds recientes", "Recent builds")}</h3>
+    {recientes.length ? (
+      <ul class="inicio-lista">
+        {recientes.map((b) => (
+          <li><a href={`/b/${b.id}`}>
+            <img src={`/iconos/chars/${b.clase}_retrato.png`} alt="" loading="lazy" onerror="this.remove()">
+            <span><b>{b.nombre}</b><small>{clases[b.clase] ?? b.clase} · {t("Nv.", "Lv.")} {b.nivel} · {fecha(b.actualizada)}</small></span>
+          </a></li>
+        ))}
+      </ul>
+    ) : <p class="pl-nota">{t("Aún no hay builds guardadas.", "No saved builds yet.")}</p>}
+  </section>
+</div>
+<script id="datos-clases" type="application/json" set:html={JSON.stringify(clases)}></script>
+<script>
+  import { crearBuild, misBuilds } from "../cliente/sesion";
+
+  const clases = JSON.parse(document.getElementById("datos-clases")!.textContent || "{}");
+  const t = (es: string, en: string) => (window.DUNGEKON_LANG === "en" ? en : es);
+  const esc = (x: string) => x.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+  const mias = misBuilds();
+  if (mias.length) {
+    document.getElementById("mias")!.innerHTML = mias.map((b) => `<li><a href="/b/${esc(b.id)}">
+      <img src="/iconos/chars/${esc(b.clase || "mage")}_retrato.png" alt="" loading="lazy" onerror="this.remove()">
+      <span><b>${esc(b.nombre || t("Build sin nombre", "Untitled build"))}</b><small>${esc(clases[b.clase] ?? b.clase ?? "")}</small></span></a></li>`).join("");
+  }
+  const form = document.getElementById("nueva") as HTMLFormElement;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const datos = new FormData(form);
+    const boton = form.querySelector("button")!;
+    boton.disabled = true;
+    try {
+      location.href = await crearBuild(String(datos.get("nombre") || ""), {
+        nivel: 1, clase: String(datos.get("clase")), equipo: {}, talentos: {},
+        habilidades: [0, 1, 2, 3].map(() => ({ id: "", nivel: 1 })),
+      });
+    } catch {
+      document.getElementById("nueva-estado")!.textContent = t("No se pudo crear la build.", "Could not create the build.");
+      boton.disabled = false;
+    }
+  });
+</script>
+</Base>
