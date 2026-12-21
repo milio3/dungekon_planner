@@ -4,11 +4,25 @@ import { and, eq } from "drizzle-orm";
 import { conectar } from "../db/cliente";
 import { catalogoEditor, catalogoFuentes, parches } from "../db/esquema";
 
+/** Código de Postgres para «la tabla no existe»: la base está sin migrar. */
+const TABLA_INEXISTENTE = "42P01";
+
 export async function parcheActivo() {
   const db = await conectar();
-  const [fila] = await db.select({ id: parches.id, build: parches.build, fecha_juego: parches.fecha_juego, importado: parches.importado })
-    .from(parches).where(eq(parches.activo, true)).limit(1);
-  return fila ?? null;
+  try {
+    const [fila] = await db.select({ id: parches.id, build: parches.build, fecha_juego: parches.fecha_juego, importado: parches.importado })
+      .from(parches).where(eq(parches.activo, true)).limit(1);
+    return fila ?? null;
+  } catch (e) {
+    // Drizzle envuelve el error de Postgres: el motivo real está en `cause`.
+    const causa = (e as { cause?: { code?: string; message?: string } }).cause;
+    if (causa?.code === TABLA_INEXISTENTE) {
+      console.error("La base no tiene las tablas del planificador: ejecuta `bun run db:migrar` y `bun run catalogo:importar` contra ella.");
+      return null;
+    }
+    if (causa) console.error("Causa del fallo al leer el parche activo:", causa.message ?? causa);
+    throw e;
+  }
 }
 
 export async function fuentesDe(parcheId: number): Promise<Record<string, Record<string, unknown>> | null> {

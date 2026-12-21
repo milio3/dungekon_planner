@@ -9,9 +9,12 @@ export const prerender = false;
 const idioma = idiomaDe(Astro.cookies, Astro.request);
 const t = traductor(idioma);
 const id = Astro.params.id;
-const build = idValido(id) ? await obtener(id) : null;
 const parche = await parcheActivo();
-if (!build || !parche) {
+if (!parche) {
+  return new Response(t("Aún no hay ningún parche importado.", "No patch imported yet."), { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
+const build = idValido(id) ? await obtener(id) : null;
+if (!build) {
   return new Response(t("Build no encontrada", "Build not found"), { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }
 const datos = build.datos as Record<string, any>;

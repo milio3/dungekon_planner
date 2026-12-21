@@ -16,7 +16,7 @@ const fecha = (d: Date) => d.toLocaleDateString(idioma === "en" ? "en-GB" : "es-
 <Base titulo={t("Builds", "Builds")} idioma={idioma}>
 <div class="encabezado">
   <h2>{t("Planificador de builds", "Build planner")}</h2>
-  <span class="nota">{parche ? t(`Datos del parche ${parche.build}`, `Data from patch ${parche.build}`) : t("Aún no hay ningún parche importado.", "No patch imported yet.")}</span>
+  <span class="nota">{parche ? t(`Datos del parche ${parche.build}`, `Data from patch ${parche.build}`) : t("Aún no hay ningún parche importado: ejecuta la migración y la importación del catálogo contra esta base (ver README).", "No patch imported yet: run the migration and the catalogue import against this database (see README).")}</span>
 </div>
 
 <div class="inicio">
